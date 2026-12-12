@@ -300,11 +300,11 @@ export default function MovieDetailsPage({ params }: Props) {
             </h2>
             <div className="aspect-video rounded-2xl overflow-hidden shadow-2xl border border-white/20">
               <iframe
-                src={`/api/proxy-iframe?url=${encodeURIComponent(`https://vidsrc.xyz/embed/movie?tmdb=${movie.id}`)}`}
+                src={`https://vidlink.pro/movie/${movie.id}`}
                 title={`${movie.title} Streaming Player`}
                 className="w-full h-full border-0"
                 allowFullScreen
-                allow="autoplay; encrypted-media"
+                allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
               />
             </div>
           </div>
