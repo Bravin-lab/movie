@@ -49,6 +49,7 @@ export default function MovieDetailsPage({ params }: Props) {
   const [movie, setMovie] = useState<MovieDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [showYouTubePlayer, setShowYouTubePlayer] = useState(false);
+  const [showStreamingPlayer, setShowStreamingPlayer] = useState(false);
   const [youtubeVideoId, setYoutubeVideoId] = useState<string | null>(null);
   const [movieRecommendations, setMovieRecommendations] = useState<Recommendation[]>([]);
   const [recLoading, setRecLoading] = useState(false);
