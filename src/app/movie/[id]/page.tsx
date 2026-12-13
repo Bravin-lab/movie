@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { getMovieDetails } from "@/lib/tmdb";
+import { getMovieDetails, getMovieRecommendations } from "@/lib/tmdb";
 import { searchYouTubeTrailer } from "@/lib/youtube";
 
 import { FaPlay } from "react-icons/fa";
@@ -31,6 +31,14 @@ interface MovieDetails {
   };
 };
 
+interface Recommendation {
+  id: number;
+  title: string;
+  poster_path: string | null;
+  release_date: string;
+  vote_average?: number;
+}
+
 interface Props {
   params: Promise<{
     id: string;
@@ -42,6 +50,8 @@ export default function MovieDetailsPage({ params }: Props) {
   const [loading, setLoading] = useState(true);
   const [showYouTubePlayer, setShowYouTubePlayer] = useState(false);
   const [youtubeVideoId, setYoutubeVideoId] = useState<string | null>(null);
+  const [movieRecommendations, setMovieRecommendations] = useState<Recommendation[]>([]);
+  const [recLoading, setRecLoading] = useState(false);
   const router = useRouter();
 
   const { user } = useUser();
@@ -60,6 +70,22 @@ export default function MovieDetailsPage({ params }: Props) {
     }
     fetchDetails();
   }, [params]);
+
+  useEffect(() => {
+    async function fetchRecommendations() {
+      if (!movie) return;
+      setRecLoading(true);
+      try {
+        const data = await getMovieRecommendations(movie.id);
+        setMovieRecommendations(data.results);
+      } catch (error) {
+        console.error("Failed to fetch recommendations", error);
+      } finally {
+        setRecLoading(false);
+      }
+    }
+    fetchRecommendations();
+  }, [movie]);
 
   React.useEffect(() => {
     async function fetchYouTubeTrailer() {
@@ -95,10 +121,6 @@ export default function MovieDetailsPage({ params }: Props) {
       (video.site === "YouTube" || video.site === "Vimeo") &&
       (video.type === "Trailer" || video.type === "Teaser")
   );
-
-  function toggleYouTubePlayer() {
-    setShowYouTubePlayer((prev) => !prev);
-  }
 
   const backdropUrl = movie.backdrop_path ? `https://image.tmdb.org/t/p/w1280${movie.backdrop_path}` : null;
 
@@ -184,6 +206,32 @@ export default function MovieDetailsPage({ params }: Props) {
                 </span>
               ))}
             </div>
+
+            <div className="flex flex-wrap justify-center lg:justify-start gap-4 mb-10">
+              {movie.external_ids.imdb_id ? (
+                <button
+                  onClick={() => setShowStreamingPlayer(true)}
+                  className="px-10 py-4 bg-red-600 hover:bg-red-700 rounded-full flex items-center gap-3 font-bold text-lg transition-all duration-300 shadow-lg shadow-red-600/30 hover:shadow-red-600/50 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-red-500"
+                >
+                  <FaPlay className="text-white" /> Play
+                </button>
+              ) : (
+                <button
+                  disabled
+                  className="px-10 py-4 bg-gray-600 text-gray-400 rounded-full flex items-center gap-3 font-bold text-lg cursor-not-allowed"
+                >
+                  <FaPlay className="text-gray-400" /> Play
+                </button>
+              )}
+              {(trailer || youtubeVideoId) && (
+                <button
+                  onClick={() => setShowYouTubePlayer(true)}
+                  className="px-10 py-4 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 rounded-full flex items-center gap-3 font-bold text-lg transition-all duration-300 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-white"
+                >
+                  <FaPlay className="text-white" /> Trailer
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -223,6 +271,50 @@ export default function MovieDetailsPage({ params }: Props) {
             </div>
           </div>
 
+          <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-4xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                You Might Also Like
+              </h2>
+              {recLoading && <span className="text-sm text-gray-400 animate-pulse">Loading...</span>}
+            </div>
+            {recLoading ? (
+              <div className="flex justify-center py-8">
+                <div className="h-8 w-32 bg-gray-700 rounded animate-pulse"></div>
+              </div>
+            ) : movieRecommendations.length > 0 ? (
+              <div className="flex overflow-x-auto space-x-6 pb-4">
+                {movieRecommendations.map((rec) => (
+                  <div key={rec.id} className="flex-shrink-0 w-32 text-center group cursor-pointer" onClick={() => router.push(`/movie/${rec.id}`)}>
+                    <div className="relative mb-4">
+                      {rec.poster_path ? (
+                        <Image
+                          src={`https://image.tmdb.org/t/p/w200${rec.poster_path}`}
+                          alt={rec.title}
+                          width={128}
+                          height={192}
+                          className="rounded-2xl shadow-lg border border-white/20 group-hover:scale-105 transition-transform duration-300"
+                          priority
+                        />
+                      ) : (
+                        <div className="bg-gray-700/50 backdrop-blur-sm h-48 w-32 rounded-2xl flex items-center justify-center text-gray-400 border border-white/20">
+                          No Image
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-black/40 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                        <FaPlay className="text-white text-xl" />
+                      </div>
+                    </div>
+                    <p className="text-base font-semibold truncate mb-1">{rec.title}</p>
+                    <p className="text-sm text-gray-400 truncate">{rec.release_date ? new Date(rec.release_date).getFullYear() : "N/A"}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-center text-gray-400 py-8">No recommendations available.</p>
+            )}
+          </div>
+
           {/* Actions Section */}
           <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
             <div className="flex flex-wrap gap-4">
@@ -250,43 +342,14 @@ export default function MovieDetailsPage({ params }: Props) {
             <h2 className="text-4xl font-bold mb-6 bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
               Trailer
             </h2>
-            {trailer ? (
-              <div className="aspect-video rounded-2xl overflow-hidden shadow-2xl border border-white/20">
-                <iframe
-                  src={`https://www.youtube.com/embed/${trailer.key}`}
-                  title={trailer.name}
-                  allowFullScreen
-                  className="w-full h-full"
-                />
-              </div>
-            ) : youtubeVideoId ? (
+            {(trailer || youtubeVideoId) ? (
               <div>
                 <button
-                  onClick={toggleYouTubePlayer}
+                  onClick={() => setShowYouTubePlayer(true)}
                   className="mb-6 px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-full hover:from-indigo-700 hover:to-purple-700 transition-all duration-300 font-semibold flex items-center gap-3 justify-center shadow-lg shadow-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-400 hover:scale-105"
                 >
-                  {showYouTubePlayer ? (
-                    <>
-                      <FaPlay className="animate-pulse" />
-                      Hide Trailer
-                    </>
-                  ) : (
-                    <>
-                      <FaPlay className="animate-pulse" />
-                      Play Trailer
-                    </>
-                  )}
+                  <FaPlay className="animate-pulse" /> Watch Trailer
                 </button>
-                {showYouTubePlayer && (
-                  <div className="aspect-video rounded-2xl overflow-hidden shadow-2xl border border-white/20">
-                    <iframe
-                      src={`https://www.youtube.com/embed/${youtubeVideoId}`}
-                      title={`${movie.title} YouTube Trailer`}
-                      allowFullScreen
-                      className="w-full h-full"
-                    />
-                  </div>
-                )}
               </div>
             ) : (
               <p className="text-gray-400 text-lg text-center py-8">No trailer available.</p>
@@ -310,6 +373,49 @@ export default function MovieDetailsPage({ params }: Props) {
           </div>
         </div>
       </div>
+
+      {showStreamingPlayer && (
+        <div className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4" onClick={() => setShowStreamingPlayer(false)}>
+          <div className="relative w-full h-full max-w-7xl max-h-[90vh] bg-white/10 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => setShowStreamingPlayer(false)}
+              className="absolute top-4 right-4 z-30 w-12 h-12 bg-red-600/90 backdrop-blur-md rounded-full flex items-center justify-center text-white hover:bg-red-700 transition-colors"
+            >
+              <span className="text-2xl font-bold">&times;</span>
+            </button>
+            <div className="w-full h-full relative">
+              <iframe
+                src={`/api/proxy-iframe?url=${encodeURIComponent(`https://vidsrc.mov/embed/movie/${movie.id}`)}`}
+                title={`${movie.title} Streaming Player`}
+                className="w-full h-full border-0"
+                allowFullScreen
+                allow="autoplay; encrypted-media"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showYouTubePlayer && ((trailer || youtubeVideoId)) && (
+        <div className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4" onClick={() => setShowYouTubePlayer(false)}>
+          <div className="relative w-full h-full max-w-7xl max-h-[90vh] bg-white/10 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => setShowYouTubePlayer(false)}
+              className="absolute top-4 right-4 z-30 w-12 h-12 bg-red-600/90 backdrop-blur-md rounded-full flex items-center justify-center text-white hover:bg-red-700 transition-colors"
+            >
+              <span className="text-2xl font-bold">&times;</span>
+            </button>
+            <div className="w-full h-full relative aspect-video">
+              <iframe
+                src={trailer ? `https://www.youtube.com/embed/${trailer.key}` : `https://www.youtube.com/embed/${youtubeVideoId}`}
+                title={trailer ? trailer.name : `${movie.title} Trailer`}
+                allowFullScreen
+                className="w-full h-full border-0"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

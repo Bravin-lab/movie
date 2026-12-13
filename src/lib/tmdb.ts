@@ -169,3 +169,11 @@ export async function getTVShowDetails(tvShowId: number): Promise<TVShow & { cre
 export async function getTVShowSeasonDetails(tvShowId: number, seasonNumber: number): Promise<SeasonDetails> {
   return fetchFromTMDB<SeasonDetails>(`tv/${tvShowId}/season/${seasonNumber}`);
 }
+
+export async function getMovieRecommendations(movieId: number, page: number = 1): Promise<MovieListResponse> {
+  return fetchFromTMDB<MovieListResponse>(`movie/${movieId}/recommendations`, { page: page.toString() });
+}
+
+export async function getTVShowRecommendations(tvShowId: number, page: number = 1): Promise<TVShowListResponse> {
+  return fetchFromTMDB<TVShowListResponse>(`tv/${tvShowId}/recommendations`, { page: page.toString() });
+}

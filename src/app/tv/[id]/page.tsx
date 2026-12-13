@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getTVShowDetails, getTVShowSeasonDetails, Episode } from "@/lib/tmdb";
+import { getTVShowDetails, getTVShowSeasonDetails, getTVShowRecommendations, Episode } from "@/lib/tmdb";
 import { searchYouTubeTrailer } from "@/lib/youtube";
 
 import { FaPlay } from "react-icons/fa";
@@ -28,6 +28,14 @@ interface TVShowDetails {
   }[];
 }
 
+interface TVRecommendation {
+  id: number;
+  name: string;
+  poster_path: string | null;
+  first_air_date: string;
+  vote_average?: number;
+}
+
 interface Props {
   params: Promise<{
     id: string;
@@ -47,6 +55,8 @@ export default function TVShowDetailsPage({ params }: Props) {
 
   const [youtubeVideoId, setYoutubeVideoId] = React.useState<string | null>(null);
   const [showYouTubePlayer, setShowYouTubePlayer] = React.useState(false);
+  const [tvRecommendations, setTvRecommendations] = useState<TVRecommendation[]>([]);
+  const [recLoading, setRecLoading] = useState(false);
 
   const { user } = useUser();
 
@@ -73,6 +83,22 @@ export default function TVShowDetailsPage({ params }: Props) {
   }, [unwrappedParams.id]);
 
   useEffect(() => {
+    async function fetchRecommendations() {
+      if (!tvShow) return;
+      setRecLoading(true);
+      try {
+        const data = await getTVShowRecommendations(tvShow.id);
+        setTvRecommendations(data.results);
+      } catch (error) {
+        console.error("Failed to fetch TV recommendations", error);
+      } finally {
+        setRecLoading(false);
+      }
+    }
+    fetchRecommendations();
+  }, [tvShow]);
+
+  useEffect(() => {
     async function fetchYouTubeTrailer() {
       if (tvShow && !youtubeVideoId) {
         try {
@@ -86,10 +112,6 @@ export default function TVShowDetailsPage({ params }: Props) {
     }
     fetchYouTubeTrailer();
   }, [tvShow, youtubeVideoId]);
-
-  function toggleYouTubePlayer() {
-    setShowYouTubePlayer((prev) => !prev);
-  }
 
   useEffect(() => {
     async function fetchEpisodes() {
@@ -119,10 +141,6 @@ export default function TVShowDetailsPage({ params }: Props) {
   }
 
   const posterBaseUrl = "https://image.tmdb.org/t/p/w300";
-
-  function toggleStreamingPlayer() {
-    setShowStreamingPlayer((prev) => !prev);
-  }
 
   const backdropUrl = tvShow.backdrop_path ? `https://image.tmdb.org/t/p/w1280${tvShow.backdrop_path}` : null;
 
@@ -285,6 +303,50 @@ export default function TVShowDetailsPage({ params }: Props) {
             </div>
 
             <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-4xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                  You Might Also Like
+                </h2>
+                {recLoading && <span className="text-sm text-gray-400 animate-pulse">Loading...</span>}
+              </div>
+              {recLoading ? (
+                <div className="flex justify-center py-8">
+                  <div className="h-8 w-32 bg-gray-700 rounded animate-pulse"></div>
+                </div>
+              ) : tvRecommendations.length > 0 ? (
+                <div className="flex overflow-x-auto space-x-6 pb-4">
+                  {tvRecommendations.map((rec) => (
+                    <div key={rec.id} className="flex-shrink-0 w-32 text-center group cursor-pointer" onClick={() => router.push(`/tv/${rec.id}`)}>
+                      <div className="relative mb-4">
+                        {rec.poster_path ? (
+                          <Image
+                            src={`https://image.tmdb.org/t/p/w200${rec.poster_path}`}
+                            alt={rec.name}
+                            width={128}
+                            height={192}
+                            className="rounded-2xl shadow-lg border border-white/20 group-hover:scale-105 transition-transform duration-300"
+                            priority
+                          />
+                        ) : (
+                          <div className="bg-gray-700/50 backdrop-blur-sm h-48 w-32 rounded-2xl flex items-center justify-center text-gray-400 border border-white/20">
+                            No Image
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-black/40 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                          <FaPlay className="text-white text-xl" />
+                        </div>
+                      </div>
+                      <p className="text-base font-semibold truncate mb-1">{rec.name}</p>
+                      <p className="text-sm text-gray-400 truncate">{rec.first_air_date ? new Date(rec.first_air_date).getFullYear() : "N/A"}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-center text-gray-400 py-8">No recommendations available.</p>
+              )}
+            </div>
+
+            <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
               <div className="flex flex-wrap gap-4">
                 {user ? (
                   <WatchlistFavoriteButtons
@@ -302,34 +364,14 @@ export default function TVShowDetailsPage({ params }: Props) {
               <h2 className="text-4xl font-bold mb-6 bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
                 Trailer
               </h2>
-              {youtubeVideoId ? (
+              {(youtubeVideoId) ? (
                 <div>
                   <button
-                    onClick={toggleYouTubePlayer}
+                    onClick={() => setShowYouTubePlayer(true)}
                     className="mb-6 px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-full hover:from-indigo-700 hover:to-purple-700 transition-all duration-300 font-semibold flex items-center gap-3 justify-center shadow-lg shadow-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-400 hover:scale-105"
                   >
-                    {showYouTubePlayer ? (
-                      <>
-                        <FaPlay className="animate-pulse" />
-                        Hide Trailer
-                      </>
-                    ) : (
-                      <>
-                        <FaPlay className="animate-pulse" />
-                        Play Trailer
-                      </>
-                    )}
+                    <FaPlay className="animate-pulse" /> Watch Trailer
                   </button>
-                  {showYouTubePlayer && (
-                    <div className="aspect-video rounded-2xl overflow-hidden shadow-2xl border border-white/20">
-                      <iframe
-                        src={`https://www.youtube.com/embed/${youtubeVideoId}`}
-                        title={`${tvShow.name} YouTube Trailer`}
-                        allowFullScreen
-                        className="w-full h-full"
-                      />
-                    </div>
-                  )}
                 </div>
               ) : (
                 <p className="text-gray-400 text-lg text-center py-8">No trailer available.</p>
@@ -342,37 +384,59 @@ export default function TVShowDetailsPage({ params }: Props) {
                   Watch Now
                 </h2>
                 <button
-                  onClick={toggleStreamingPlayer}
-                  className="mb-6 px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 rounded-full hover:from-green-700 hover:to-emerald-700 transition-all duration-300 font-semibold flex items-center gap-3 justify-center shadow-lg shadow-green-500/50 focus:outline-none focus:ring-2 focus:ring-green-400 hover:scale-105"
+                  onClick={() => setShowStreamingPlayer(true)}
+                  className="px-10 py-4 bg-red-600 hover:bg-red-700 rounded-full flex items-center gap-3 font-bold text-lg transition-all duration-300 shadow-lg shadow-red-600/30 hover:shadow-red-600/50 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-red-500"
                 >
-                  {showStreamingPlayer ? (
-                    <>
-                      <FaPlay className="animate-pulse" />
-                      Hide Streaming Player
-                    </>
-                  ) : (
-                    <>
-                      <FaPlay className="animate-pulse" />
-                      Play Episode
-                    </>
-                  )}
+                  <FaPlay className="text-white" /> Play Episode
                 </button>
-                {showStreamingPlayer && (
-                  <div className="aspect-video rounded-2xl overflow-hidden shadow-2xl border border-white/20">
-                    <iframe
-                      src={`/api/proxy-iframe?url=${encodeURIComponent(`https://vidsrc.mov/embed/tv/${tvShow.id}/${selectedSeason}/${selectedEpisode}`)}`}
-                      title={`Episode ${selectedEpisode} Player`}
-                      className="w-full h-full border-0"
-                      allowFullScreen
-                      allow="autoplay; encrypted-media"
-                    />
-                  </div>
-                )}
               </div>
             )}
           </div>
         </div>
       </div>
+
+      {showStreamingPlayer && selectedSeason !== null && selectedEpisode !== null && (
+        <div className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4" onClick={() => setShowStreamingPlayer(false)}>
+          <div className="relative w-full h-full max-w-7xl max-h-[90vh] bg-white/10 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => setShowStreamingPlayer(false)}
+              className="absolute top-4 right-4 z-30 w-12 h-12 bg-red-600/90 backdrop-blur-md rounded-full flex items-center justify-center text-white hover:bg-red-700 transition-colors"
+            >
+              <span className="text-2xl font-bold">&times;</span>
+            </button>
+            <div className="w-full h-full relative">
+              <iframe
+                src={`/api/proxy-iframe?url=${encodeURIComponent(`https://vidsrc.mov/embed/tv/${tvShow.id}/${selectedSeason}/${selectedEpisode}`)}`}
+                title={`Episode ${selectedEpisode} Player`}
+                className="w-full h-full border-0"
+                allowFullScreen
+                allow="autoplay; encrypted-media"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showYouTubePlayer && youtubeVideoId && (
+        <div className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4" onClick={() => setShowYouTubePlayer(false)}>
+          <div className="relative w-full h-full max-w-7xl max-h-[90vh] bg-white/10 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => setShowYouTubePlayer(false)}
+              className="absolute top-4 right-4 z-30 w-12 h-12 bg-red-600/90 backdrop-blur-md rounded-full flex items-center justify-center text-white hover:bg-red-700 transition-colors"
+            >
+              <span className="text-2xl font-bold">&times;</span>
+            </button>
+            <div className="w-full h-full relative aspect-video">
+              <iframe
+                src={`https://www.youtube.com/embed/${youtubeVideoId}`}
+                title={`${tvShow.name} Trailer`}
+                allowFullScreen
+                className="w-full h-full border-0"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
