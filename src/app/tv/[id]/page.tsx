@@ -380,15 +380,31 @@ export default function TVShowDetailsPage({ params }: Props) {
 
             {selectedSeason !== null && selectedEpisode !== null && (
               <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
-                <h2 className="text-4xl font-bold mb-6 bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-                  Watch Now
-                </h2>
-                <button
-                  onClick={() => setShowStreamingPlayer(true)}
-                  className="px-10 py-4 bg-red-600 hover:bg-red-700 rounded-full flex items-center gap-3 font-bold text-lg transition-all duration-300 shadow-lg shadow-red-600/30 hover:shadow-red-600/50 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-red-500"
-                >
-                  <FaPlay className="text-white" /> Play Episode
-                </button>
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-4xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                    Watch Now
+                  </h2>
+                </div>
+                <div className="relative aspect-video rounded-2xl overflow-hidden border border-white/20 shadow-2xl bg-black group">
+                  <iframe
+                    src={`/api/proxy-iframe?url=${encodeURIComponent(`https://vidsrc.mov/embed/tv/${tvShow.id}/${selectedSeason}/${selectedEpisode}`)}`}
+                    title={`Episode ${selectedEpisode} Player`}
+                    className="w-full h-full border-0"
+                    allowFullScreen
+                    allow="autoplay; encrypted-media"
+                  />
+                  <button
+                    className="absolute inset-0 flex items-center justify-center bg-black/40 hover:bg-black/20 transition-colors"
+                    onClick={() => setShowStreamingPlayer(true)}
+                  >
+                    <div className="flex items-center gap-3 bg-black/60 backdrop-blur-sm px-8 py-4 rounded-full text-white">
+                      <div className="relative w-12 h-12 bg-red-600 rounded-full flex items-center justify-center shadow-lg shadow-red-600/50 animate-pulse">
+                        <FaPlay className="text-white text-2xl" style={{ marginLeft: '4px' }} />
+                      </div>
+                      <span className="text-xl font-bold">Play Episode</span>
+                    </div>
+                  </button>
+                </div>
               </div>
             )}
           </div>

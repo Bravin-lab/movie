@@ -241,6 +241,57 @@ export default function MovieDetailsPage({ params }: Props) {
       <div className="relative -mt-32 z-10 px-6 lg:px-10 pb-20">
         <div className="max-w-7xl mx-auto space-y-12">
 
+          {/* Trailer Section */}
+          <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-4xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                Trailer
+              </h2>
+            </div>
+            {(trailer || youtubeVideoId) ? (
+              <button
+                onClick={() => setShowYouTubePlayer(true)}
+                className="w-full px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl hover:from-indigo-700 hover:to-purple-700 transition-all duration-300 font-bold text-lg flex items-center gap-3 justify-center shadow-lg shadow-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-400 hover:scale-[1.02]"
+              >
+                <FaPlay className="animate-pulse" /> Watch Trailer
+              </button>
+            ) : (
+              <p className="text-gray-400 text-lg text-center py-8">No trailer available.</p>
+            )}
+          </div>
+
+          {/* Watch Now Section - Inline Video Player */}
+          {movie.external_ids.imdb_id && (
+            <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-4xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                  Watch Now
+                </h2>
+              </div>
+              <div className="relative aspect-video rounded-2xl overflow-hidden border border-white/20 shadow-2xl bg-black group">
+                <iframe
+                  src={`/api/proxy-iframe?url=${encodeURIComponent(`https://vidsrc.mov/embed/movie/${movie.id}`)}`}
+                  title={`${movie.title} Streaming Player`}
+                  className="w-full h-full border-0"
+                  allowFullScreen
+                  allow="autoplay; encrypted-media"
+                />
+                {/* Play Button Overlay */}
+                <button
+                  className="absolute inset-0 flex items-center justify-center bg-black/40 hover:bg-black/20 transition-colors"
+                  onClick={() => setShowStreamingPlayer(true)}
+                >
+                  <div className="flex items-center gap-3 bg-black/60 backdrop-blur-sm px-8 py-4 rounded-full text-white">
+                    <div className="relative w-12 h-12 bg-red-600 rounded-full flex items-center justify-center shadow-lg shadow-red-600/50 animate-pulse">
+                      <FaPlay className="text-white text-2xl" style={{ marginLeft: '4px' }} />
+                    </div>
+                    <span className="text-xl font-bold">Play Movie</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Cast Section */}
           <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
             <h2 className="text-4xl font-bold mb-8 bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
@@ -338,24 +389,6 @@ export default function MovieDetailsPage({ params }: Props) {
             />
           )}
 
-          {/* Trailer Section */}
-          <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
-            <h2 className="text-4xl font-bold mb-6 bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-              Trailer
-            </h2>
-            {(trailer || youtubeVideoId) ? (
-              <div>
-                <button
-                  onClick={() => setShowYouTubePlayer(true)}
-                  className="mb-6 px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-full hover:from-indigo-700 hover:to-purple-700 transition-all duration-300 font-semibold flex items-center gap-3 justify-center shadow-lg shadow-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-400 hover:scale-105"
-                >
-                  <FaPlay className="animate-pulse" /> Watch Trailer
-                </button>
-              </div>
-            ) : (
-              <p className="text-gray-400 text-lg text-center py-8">No trailer available.</p>
-            )}
-          </div>
         </div>
       </div>
 
