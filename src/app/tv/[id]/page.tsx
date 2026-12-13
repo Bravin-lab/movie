@@ -360,11 +360,11 @@ export default function TVShowDetailsPage({ params }: Props) {
                 {showStreamingPlayer && (
                   <div className="aspect-video rounded-2xl overflow-hidden shadow-2xl border border-white/20">
                     <iframe
-                      src={`https://vidlink.pro/tv/${tvShow.id}/${selectedSeason}/${selectedEpisode}`}
+                      src={`/api/proxy-iframe?url=${encodeURIComponent(`https://vidsrc.mov/embed/tv/${tvShow.id}/${selectedSeason}/${selectedEpisode}`)}`}
                       title={`Episode ${selectedEpisode} Player`}
                       className="w-full h-full border-0"
                       allowFullScreen
-                      allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                      allow="autoplay; encrypted-media"
                     />
                   </div>
                 )}
