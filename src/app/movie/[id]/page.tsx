@@ -356,22 +356,6 @@ export default function MovieDetailsPage({ params }: Props) {
               <p className="text-gray-400 text-lg text-center py-8">No trailer available.</p>
             )}
           </div>
-
-          {/* Streaming Section */}
-          <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
-            <h2 className="text-4xl font-bold mb-6 bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-              Watch Now
-            </h2>
-            <div className="aspect-video rounded-2xl overflow-hidden shadow-2xl border border-white/20">
-              <iframe
-                src={`/api/proxy-iframe?url=${encodeURIComponent(`https://vidsrc.mov/embed/movie/${movie.id}`)}`}
-                title={`${movie.title} Streaming Player`}
-                className="w-full h-full border-0"
-                allowFullScreen
-                allow="autoplay; encrypted-media"
-              />
-            </div>
-          </div>
         </div>
       </div>
 
