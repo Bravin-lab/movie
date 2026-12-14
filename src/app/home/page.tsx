@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import * as tmdb from "@/lib/tmdb";
 import GenreDropdown from "@/components/GenreDropdown";
 import { FiSearch, FiX } from "react-icons/fi";
+import { FaPlay } from "react-icons/fa";
 
 interface Movie {
   id: number;
@@ -235,44 +236,54 @@ export default function HomePage() {
           {moviesToDisplay.length === 0 ? (
             <p className="text-center text-gray-400">No results found.</p>
           ) : (
-            <div className="flex overflow-x-auto space-x-8 scrollbar-thin scrollbar-thumb-indigo-600 scrollbar-track-gray-800">
-              {moviesToDisplay.map((movie) => (
-                <motion.div
-                  key={movie.id}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.5 }}
-                  whileHover={{ scale: 1.05, y: -5 }}
-                  className="min-w-[180px] cursor-pointer rounded-lg overflow-hidden bg-gray-800 shadow-lg"
-                  title={movie.title}
-                  onClick={() => handleMovieClick(movie.id)}
-                >
-                  {movie.poster_path ? (
-                    <Image
-                      src={posterBaseUrl + movie.poster_path}
-                      alt={movie.title}
-                      width={180}
-                      height={270}
-                      className="rounded-t-lg shadow-lg"
-                      priority
-                    />
-                  ) : (
-                    <div className="bg-gray-700 h-48 rounded-t-lg flex items-center justify-center text-gray-400">
-                      No Image
+            <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
+              <div className="flex overflow-x-auto space-x-8 scrollbar-thin scrollbar-thumb-indigo-600 scrollbar-track-gray-800">
+                {moviesToDisplay.map((movie) => (
+                  <motion.div
+                    key={movie.id}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.5 }}
+                    whileHover={{ scale: 1.05, y: -5 }}
+                    className="min-w-[200px] cursor-pointer group relative rounded-2xl overflow-hidden bg-gray-800 shadow-lg"
+                    title={movie.title}
+                    onClick={() => handleMovieClick(movie.id)}
+                  >
+                    {movie.poster_path ? (
+                      <div className="relative aspect-video overflow-hidden">
+                        <Image
+                          src={posterBaseUrl + movie.poster_path}
+                          alt={movie.title}
+                          width={300}
+                          height={450}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                          priority
+                        />
+                        {typeof movie.vote_average === "number" && movie.vote_average > 0 ? (
+                          <div className="absolute top-2 right-2 w-10 h-10 rounded-full border-4 border-green-500 flex items-center justify-center text-white font-bold text-sm shadow-lg bg-gray-900">
+                            {movie.vote_average.toFixed(1)}
+                          </div>
+                        ) : null}
+                        <div className="absolute inset-0 bg-black/40 hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                          <div className="relative w-16 h-16 bg-red-600 rounded-full flex items-center justify-center shadow-lg shadow-red-600/50">
+                            <FaPlay className="text-white text-3xl" style={{ marginLeft: '6px' }} />
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-gray-700 h-96 rounded-xl flex items-center justify-center text-gray-400">
+                        No Image
+                      </div>
+                    )}
+                    <div className="p-4">
+                      <p className="text-lg font-semibold truncate">{movie.title}</p>
+                      <p className="text-sm text-indigo-400">
+                        {movie.release_date ? new Date(movie.release_date).getFullYear() : "N/A"}
+                      </p>
                     </div>
-                  )}
-                  <div className="p-3 relative">
-                    <div className="absolute top-2 right-2 w-10 h-10 rounded-full border-4 border-green-500 flex items-center justify-center text-white font-bold text-sm shadow-lg bg-gray-900">
-                      {/* Assuming movie.vote_average is available here */}
-                      {typeof movie.vote_average === "number" ? movie.vote_average.toFixed(1) : "N/A"}
-                    </div>
-                    <p className="text-lg font-semibold truncate">{movie.title}</p>
-                    <p className="text-sm text-indigo-400">
-                      {movie.release_date ? new Date(movie.release_date).getFullYear() : "N/A"}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.div>
+                ))}
+              </div>
             </div>
           )}
         </section>
@@ -282,40 +293,54 @@ export default function HomePage() {
             <h2 className="text-4xl font-extrabold mb-8 border-b-4 border-indigo-600 inline-block pb-2">
               Trending Movies
             </h2>
-            <div className="flex overflow-x-auto space-x-8 scrollbar-thin scrollbar-thumb-indigo-600 scrollbar-track-gray-800">
-              {trending.map((movie) => (
-                <motion.div
-                  key={movie.id}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.5 }}
-                  whileHover={{ scale: 1.05, y: -5 }}
-                  className="min-w-[180px] cursor-pointer rounded-lg overflow-hidden bg-gray-800 shadow-lg"
-                  title={movie.title}
-                  onClick={() => handleMovieClick(movie.id)}
-                >
-                  {movie.poster_path ? (
-                    <Image
-                      src={posterBaseUrl + movie.poster_path}
-                      alt={movie.title}
-                      width={180}
-                      height={270}
-                      className="rounded-t-lg shadow-lg"
-                      priority
-                    />
-                  ) : (
-                    <div className="bg-gray-700 h-48 rounded-t-lg flex items-center justify-center text-gray-400">
-                      No Image
+            <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
+              <div className="flex overflow-x-auto space-x-8 scrollbar-thin scrollbar-thumb-indigo-600 scrollbar-track-gray-800">
+                {trending.map((movie) => (
+                  <motion.div
+                    key={movie.id}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.5 }}
+                    whileHover={{ scale: 1.05, y: -5 }}
+                    className="min-w-[200px] cursor-pointer group relative rounded-2xl overflow-hidden bg-gray-800 shadow-lg"
+                    title={movie.title}
+                    onClick={() => handleMovieClick(movie.id)}
+                  >
+                    {movie.poster_path ? (
+                      <div className="relative aspect-video overflow-hidden">
+                        <Image
+                          src={posterBaseUrl + movie.poster_path}
+                          alt={movie.title}
+                          width={300}
+                          height={450}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                          priority
+                        />
+                        {typeof movie.vote_average === "number" && movie.vote_average > 0 ? (
+                          <div className="absolute top-2 right-2 w-10 h-10 rounded-full border-4 border-green-500 flex items-center justify-center text-white font-bold text-sm shadow-lg bg-gray-900">
+                            {movie.vote_average.toFixed(1)}
+                          </div>
+                        ) : null}
+                        <div className="absolute inset-0 bg-black/40 hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                          <div className="relative w-16 h-16 bg-red-600 rounded-full flex items-center justify-center shadow-lg shadow-red-600/50">
+                            <FaPlay className="text-white text-3xl" style={{ marginLeft: '6px' }} />
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-gray-700 h-96 rounded-xl flex items-center justify-center text-gray-400">
+                        No Image
+                      </div>
+                    )}
+                    <div className="p-4">
+                      <p className="text-lg font-semibold truncate">{movie.title}</p>
+                      <p className="text-sm text-indigo-400">
+                        {movie.release_date ? new Date(movie.release_date).getFullYear() : "N/A"}
+                      </p>
                     </div>
-                  )}
-                  <div className="p-3">
-                    <p className="text-lg font-semibold truncate">{movie.title}</p>
-                    <p className="text-sm text-indigo-400">
-                      {movie.release_date ? new Date(movie.release_date).getFullYear() : "N/A"}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.div>
+                ))}
+              </div>
             </div>
           </section>
 
@@ -323,40 +348,54 @@ export default function HomePage() {
             <h2 className="text-4xl font-extrabold mb-8 border-b-4 border-indigo-600 inline-block pb-2">
               Popular Movies
             </h2>
-            <div className="flex overflow-x-auto space-x-8 scrollbar-thin scrollbar-thumb-indigo-600 scrollbar-track-gray-800">
-              {popular.map((movie) => (
-                <motion.div
-                  key={movie.id}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.5 }}
-                  whileHover={{ scale: 1.05, y: -5 }}
-                  className="min-w-[180px] cursor-pointer rounded-lg overflow-hidden bg-gray-800 shadow-lg"
-                  title={movie.title}
-                  onClick={() => handleMovieClick(movie.id)}
-                >
-                  {movie.poster_path ? (
-                    <Image
-                      src={posterBaseUrl + movie.poster_path}
-                      alt={movie.title}
-                      width={180}
-                      height={270}
-                      className="rounded-t-lg shadow-lg"
-                      priority
-                    />
-                  ) : (
-                    <div className="bg-gray-700 h-48 rounded-t-lg flex items-center justify-center text-gray-400">
-                      No Image
+            <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
+              <div className="flex overflow-x-auto space-x-8 scrollbar-thin scrollbar-thumb-indigo-600 scrollbar-track-gray-800">
+                {popular.map((movie) => (
+                  <motion.div
+                    key={movie.id}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.5 }}
+                    whileHover={{ scale: 1.05, y: -5 }}
+                    className="min-w-[200px] cursor-pointer group relative rounded-2xl overflow-hidden bg-gray-800 shadow-lg"
+                    title={movie.title}
+                    onClick={() => handleMovieClick(movie.id)}
+                  >
+                    {movie.poster_path ? (
+                      <div className="relative aspect-video overflow-hidden">
+                        <Image
+                          src={posterBaseUrl + movie.poster_path}
+                          alt={movie.title}
+                          width={300}
+                          height={450}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                          priority
+                        />
+                        {typeof movie.vote_average === "number" && movie.vote_average > 0 ? (
+                          <div className="absolute top-2 right-2 w-10 h-10 rounded-full border-4 border-green-500 flex items-center justify-center text-white font-bold text-sm shadow-lg bg-gray-900">
+                            {movie.vote_average.toFixed(1)}
+                          </div>
+                        ) : null}
+                        <div className="absolute inset-0 bg-black/40 hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                          <div className="relative w-16 h-16 bg-red-600 rounded-full flex items-center justify-center shadow-lg shadow-red-600/50">
+                            <FaPlay className="text-white text-3xl" style={{ marginLeft: '6px' }} />
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-gray-700 h-96 rounded-xl flex items-center justify-center text-gray-400">
+                        No Image
+                      </div>
+                    )}
+                    <div className="p-4">
+                      <p className="text-lg font-semibold truncate">{movie.title}</p>
+                      <p className="text-sm text-indigo-400">
+                        {movie.release_date ? new Date(movie.release_date).getFullYear() : "N/A"}
+                      </p>
                     </div>
-                  )}
-                  <div className="p-3">
-                    <p className="text-lg font-semibold truncate">{movie.title}</p>
-                    <p className="text-sm text-indigo-400">
-                      {movie.release_date ? new Date(movie.release_date).getFullYear() : "N/A"}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.div>
+                ))}
+              </div>
             </div>
           </section>
 
@@ -364,40 +403,54 @@ export default function HomePage() {
             <h2 className="text-4xl font-extrabold mb-8 border-b-4 border-indigo-600 inline-block pb-2">
               Upcoming Movies
             </h2>
-            <div className="flex overflow-x-auto space-x-8 scrollbar-thin scrollbar-thumb-indigo-600 scrollbar-track-gray-800">
-              {upcoming.map((movie) => (
-                <motion.div
-                  key={movie.id}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.5 }}
-                  whileHover={{ scale: 1.05, y: -5 }}
-                  className="min-w-[180px] cursor-pointer rounded-lg overflow-hidden bg-gray-800 shadow-lg"
-                  title={movie.title}
-                  onClick={() => handleMovieClick(movie.id)}
-                >
-                  {movie.poster_path ? (
-                    <Image
-                      src={posterBaseUrl + movie.poster_path}
-                      alt={movie.title}
-                      width={180}
-                      height={270}
-                      className="rounded-t-lg shadow-lg"
-                      priority
-                    />
-                  ) : (
-                    <div className="bg-gray-700 h-48 rounded-t-lg flex items-center justify-center text-gray-400">
-                      No Image
+            <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
+              <div className="flex overflow-x-auto space-x-8 scrollbar-thin scrollbar-thumb-indigo-600 scrollbar-track-gray-800">
+                {upcoming.map((movie) => (
+                  <motion.div
+                    key={movie.id}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.5 }}
+                    whileHover={{ scale: 1.05, y: -5 }}
+                    className="min-w-[200px] cursor-pointer group relative rounded-2xl overflow-hidden bg-gray-800 shadow-lg"
+                    title={movie.title}
+                    onClick={() => handleMovieClick(movie.id)}
+                  >
+                    {movie.poster_path ? (
+                      <div className="relative aspect-video overflow-hidden">
+                        <Image
+                          src={posterBaseUrl + movie.poster_path}
+                          alt={movie.title}
+                          width={300}
+                          height={450}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                          priority
+                        />
+                        {typeof movie.vote_average === "number" && movie.vote_average > 0 ? (
+                          <div className="absolute top-2 right-2 w-10 h-10 rounded-full border-4 border-green-500 flex items-center justify-center text-white font-bold text-sm shadow-lg bg-gray-900">
+                            {movie.vote_average.toFixed(1)}
+                          </div>
+                        ) : null}
+                        <div className="absolute inset-0 bg-black/40 hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                          <div className="relative w-16 h-16 bg-red-600 rounded-full flex items-center justify-center shadow-lg shadow-red-600/50">
+                            <FaPlay className="text-white text-3xl" style={{ marginLeft: '6px' }} />
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-gray-700 h-96 rounded-xl flex items-center justify-center text-gray-400">
+                        No Image
+                      </div>
+                    )}
+                    <div className="p-4">
+                      <p className="text-lg font-semibold truncate">{movie.title}</p>
+                      <p className="text-sm text-indigo-400">
+                        {movie.release_date ? new Date(movie.release_date).getFullYear() : "N/A"}
+                      </p>
                     </div>
-                  )}
-                  <div className="p-3">
-                    <p className="text-lg font-semibold truncate">{movie.title}</p>
-                    <p className="text-sm text-indigo-400">
-                      {movie.release_date ? new Date(movie.release_date).getFullYear() : "N/A"}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.div>
+                ))}
+              </div>
             </div>
           </section>
         </>
