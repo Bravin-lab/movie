@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
+import { btnPrimary, inputClass } from '@/components/ui';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -41,24 +42,13 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50" style={{ backgroundImage: "url('/25.png')", backgroundSize: 'cover', backgroundPosition: 'center' }}>
-      <div className="max-w-md w-full bg-white bg-opacity-30 p-8 rounded shadow backdrop-blur-md backdrop-filter" style={{ backgroundColor: 'rgba(255, 255, 255, 0.3)' }}>
-        <h2 className="text-2xl font-bold mb-6 text-center text-gray-900">Log In</h2>
-        {error && <p className="mb-4 text-red-600">{error}</p>}
-        <form onSubmit={handleLogin} className="space-y-6 text-gray-900">
-          <p className="mt-4 text-center text-sm text-gray-700">
-          You don&apos;t have an account?{' '}
-          <Link href="/signup" className="text-indigo-600 hover:underline">
-            Sign up
-          </Link>
-        </p>
-        <p className="mt-2 text-center text-sm text-gray-700">
-          <Link href="/reset-password" className="text-indigo-600 hover:underline">
-            Forgot Password?
-          </Link>
-        </p>
+    <div className="flex min-h-[80vh] items-center justify-center px-6 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-900/60 p-8">
+        <h2 className="mb-6 text-center text-2xl font-bold">Log In</h2>
+        {error && <p className="mb-4 text-red-400">{error}</p>}
+        <form onSubmit={handleLogin} className="space-y-5">
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="email" className="block text-sm font-medium text-zinc-300">
               Email address
             </label>
             <input
@@ -66,13 +56,13 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none focus:ring-indigo-500"
+              className={`${inputClass} mt-1`}
               placeholder="you@example.com"
               required
             />
           </div>
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="password" className="block text-sm font-medium text-zinc-300">
               Password
             </label>
             <input
@@ -80,7 +70,7 @@ export default function LoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none focus:ring-indigo-500"
+              className={`${inputClass} mt-1`}
               placeholder="Enter your password"
               required
             />
@@ -88,11 +78,22 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded bg-indigo-600 text-white py-2 px-4 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+            className={`${btnPrimary} w-full`}
           >
             {loading ? 'Logging in...' : 'Log In'}
           </button>
         </form>
+        <p className="mt-6 text-center text-sm text-zinc-400">
+          You don&apos;t have an account?{' '}
+          <Link href="/signup" className="text-white underline underline-offset-4">
+            Sign up
+          </Link>
+        </p>
+        <p className="mt-2 text-center text-sm text-zinc-400">
+          <Link href="/reset-password" className="text-white underline underline-offset-4">
+            Forgot Password?
+          </Link>
+        </p>
       </div>
     </div>
   );

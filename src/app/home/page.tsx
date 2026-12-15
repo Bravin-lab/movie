@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import Image from "next/image";
-import { motion } from "framer-motion";
+import Link from "next/link";
 import * as tmdb from "@/lib/tmdb";
 import GenreDropdown from "@/components/GenreDropdown";
 import { FiSearch, FiX } from "react-icons/fi";
-import { FaPlay } from "react-icons/fa";
+import { PageLoader, PosterCard, btnPrimary, btnSecondary, container, inputClass, posterGrid } from "@/components/ui";
 
 interface Movie {
   id: number;
@@ -15,6 +13,8 @@ interface Movie {
   poster_path: string | null;
   release_date: string;
   vote_average?: number;
+  overview?: string;
+  backdrop_path?: string | null;
 }
 
 interface Genre {
@@ -32,7 +32,6 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
-  const router = useRouter();
 
   useEffect(() => {
     async function fetchGenres() {
@@ -80,28 +79,9 @@ export default function HomePage() {
   }, [isSearching, JSON.stringify(selectedGenre)]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-black/20 via-transparent to-black/20"></div>
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl animate-pulse"></div>
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="text-white text-xl animate-pulse relative z-10"
-        >
-          Loading movies...
-        </motion.div>
-      </div>
-    );
+    return <PageLoader label="Loading movies..." />;
   }
 
-  const posterBaseUrl = "https://image.tmdb.org/t/p/w300";
-
-  function handleMovieClick(id: number) {
-    router.push(`/movie/${id}`);
-  }
   async function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (searchQuery.trim() === "") {
@@ -128,333 +108,92 @@ export default function HomePage() {
     setSearchResults([]);
   }
 
-  // Removed unused handleGenreChange function to fix lint error
-
-  const moviesToDisplay = isSearching ? searchResults : (selectedGenre !== null ? trending : []);
+  const featured = trending.find((movie) => movie.backdrop_path);
 
   return (
-    <main className="relative min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-white overflow-hidden">
-      {/* Animated Background Effects */}
-      <div className="absolute inset-0 bg-gradient-to-r from-black/20 via-transparent to-black/20"></div>
-      <motion.div
-        className="absolute top-0 left-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl"
-        animate={{ scale: [1, 1.2, 1], opacity: [0.1, 0.2, 0.1] }}
-        transition={{ duration: 4, repeat: Infinity }}
-      ></motion.div>
-      <motion.div
-        className="absolute bottom-0 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl"
-        animate={{ scale: [1, 1.1, 1], opacity: [0.1, 0.15, 0.1] }}
-        transition={{ duration: 5, repeat: Infinity }}
-      ></motion.div>
-      <motion.div
-        className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-pink-500/5 rounded-full blur-3xl"
-        animate={{ rotate: 360 }}
-        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-      ></motion.div>
-
-      {/* Particle Effects */}
-      <div className="absolute inset-0 pointer-events-none">
-        {[...Array(20)].map((_, i) => (
-          <motion.div
-            key={i}
-            className="absolute w-1 h-1 bg-white/20 rounded-full"
-            initial={{
-              x: Math.random() * window.innerWidth,
-              y: Math.random() * window.innerHeight,
-              opacity: 0
-            }}
-            animate={{
-              y: [null, -100],
-              opacity: [0, 1, 0]
-            }}
-            transition={{
-              duration: Math.random() * 5 + 5,
-              repeat: Infinity,
-              delay: Math.random() * 5
-            }}
-          />
-        ))}
-      </div>
-
-      <div className="relative p-8 max-w-7xl mx-auto">
-      <header
-        className="mb-12 text-center bg-cover bg-center bg-no-repeat p-6 sm:p-12 rounded-lg relative"
-        style={{ backgroundImage: trending.length > 0 ? `url(https://image.tmdb.org/t/p/original${trending[Math.floor(Math.random() * trending.length)].poster_path})` : undefined }}
-      >
-        <div className="absolute inset-0 bg-gradient-to-br from-purple-900 via-indigo-900 to-black opacity-80"></div>
-        <h1 className="relative text-4xl sm:text-6xl font-extrabold mb-4 text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400 animate-text-flicker">
-          Welcome.
-        </h1>
-        <p className="relative text-lg sm:text-2xl max-w-xl mx-auto mb-6 text-gray-300 drop-shadow-lg">
-          Millions of movies, TV shows and people to discover. Explore now.
-        </p>
-        <form onSubmit={handleSearchSubmit} className="max-w-md mx-auto flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2 relative z-10">
-          <div className="relative flex-grow">
-            <input
-              type="text"
-              placeholder="Search movies, TV shows, people..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-4 py-2 rounded-md sm:rounded-l-md border border-gray-600 bg-gray-800 text-white focus:outline-none focus:ring-2 focus:ring-indigo-600 pr-10"
+    <main className="min-h-screen pb-16">
+      <header className="relative flex min-h-[60vh] items-end">
+        {featured && (
+          <div className="absolute inset-0 overflow-hidden">
+            <div
+              className="absolute inset-0 bg-cover bg-top lg:left-[15%]"
+              style={{ backgroundImage: `url(https://image.tmdb.org/t/p/w1280${featured.backdrop_path})` }}
             />
-            <FiSearch className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={handleClearSearch}
-                className="absolute right-8 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white transition"
-                aria-label="Clear search"
-              >
-                <FiX size={18} />
-              </button>
-            )}
           </div>
-          <button
-            type="submit"
-            className="w-full sm:w-auto px-4 py-2 bg-indigo-600 rounded-md sm:rounded-r-md hover:bg-indigo-700 transition"
-          >
-            Search
-          </button>
-        </form>
-        <div className="mt-6 max-w-md mx-auto relative z-10">
-          <label htmlFor="genre-select" className="block mb-3 text-lg font-semibold text-white">
-            🎬 Filter by Genre
-          </label>
-          <GenreDropdown
-            genres={genres}
-            selectedGenre={selectedGenre}
-            onChange={(genreId) => setSelectedGenre(genreId)}
-          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0b] via-[#0a0a0b]/75 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0b] to-transparent to-60%" />
+
+        <div className={`${container} relative pb-10 pt-20`}>
+          {featured && !isSearching && (
+            <div className="mb-10 max-w-xl">
+              <p className="mb-2 text-sm text-zinc-400">{selectedGenre === null ? "Trending this week" : "Featured"}</p>
+              <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">{featured.title}</h1>
+              {featured.overview && <p className="mt-4 line-clamp-3 leading-relaxed text-zinc-300">{featured.overview}</p>}
+              <Link href={`/movie/${featured.id}`} className={`${btnPrimary} mt-6`}>View details</Link>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-3 md:flex-row">
+            <form onSubmit={handleSearchSubmit} className="flex flex-1 gap-2">
+              <div className="relative min-w-0 flex-1">
+                <input
+                  type="text"
+                  placeholder="Search movies..."
+                  aria-label="Search movies"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className={`${inputClass} pr-10`}
+                />
+                {searchQuery ? (
+                  <button type="button" onClick={handleClearSearch} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white">
+                    <FiX size={18} />
+                  </button>
+                ) : (
+                  <FiSearch className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                )}
+              </div>
+              <button type="submit" className={btnSecondary}>Search</button>
+            </form>
+            <div className="md:w-64">
+              <GenreDropdown genres={genres} selectedGenre={selectedGenre} onChange={(genreId) => setSelectedGenre(genreId)} />
+            </div>
+          </div>
         </div>
       </header>
 
-      {isSearching ? (
-        <section>
-          <h2 className="text-4xl font-extrabold mb-8 border-b-4 border-indigo-600 inline-block pb-2">
-            Search Results
-          </h2>
-          {moviesToDisplay.length === 0 ? (
-            <p className="text-center text-gray-400">No results found.</p>
-          ) : (
-            <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
-              <div className="flex overflow-x-auto space-x-8 scrollbar-thin scrollbar-thumb-indigo-600 scrollbar-track-gray-800">
-                {moviesToDisplay.map((movie) => (
-                  <motion.div
-                    key={movie.id}
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.5 }}
-                    whileHover={{ scale: 1.05, y: -5 }}
-                    className="min-w-[200px] cursor-pointer group relative rounded-2xl overflow-hidden bg-gray-800 shadow-lg"
-                    title={movie.title}
-                    onClick={() => handleMovieClick(movie.id)}
-                  >
-                    {movie.poster_path ? (
-                      <div className="relative aspect-video overflow-hidden">
-                        <Image
-                          src={posterBaseUrl + movie.poster_path}
-                          alt={movie.title}
-                          width={300}
-                          height={450}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                          priority
-                        />
-                        {typeof movie.vote_average === "number" && movie.vote_average > 0 ? (
-                          <div className="absolute top-2 right-2 w-10 h-10 rounded-full border-4 border-green-500 flex items-center justify-center text-white font-bold text-sm shadow-lg bg-gray-900">
-                            {movie.vote_average.toFixed(1)}
-                          </div>
-                        ) : null}
-                        <div className="absolute inset-0 bg-black/40 hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                          <div className="relative w-16 h-16 bg-red-600 rounded-full flex items-center justify-center shadow-lg shadow-red-600/50">
-                            <FaPlay className="text-white text-3xl" style={{ marginLeft: '6px' }} />
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="bg-gray-700 h-96 rounded-xl flex items-center justify-center text-gray-400">
-                        No Image
-                      </div>
-                    )}
-                    <div className="p-4">
-                      <p className="text-lg font-semibold truncate">{movie.title}</p>
-                      <p className="text-sm text-indigo-400">
-                        {movie.release_date ? new Date(movie.release_date).getFullYear() : "N/A"}
-                      </p>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
-      ) : (
-        <>
-          <section className="mb-12">
-            <h2 className="text-4xl font-extrabold mb-8 border-b-4 border-indigo-600 inline-block pb-2">
-              Trending Movies
-            </h2>
-            <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
-              <div className="flex overflow-x-auto space-x-8 scrollbar-thin scrollbar-thumb-indigo-600 scrollbar-track-gray-800">
-                {trending.map((movie) => (
-                  <motion.div
-                    key={movie.id}
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.5 }}
-                    whileHover={{ scale: 1.05, y: -5 }}
-                    className="min-w-[200px] cursor-pointer group relative rounded-2xl overflow-hidden bg-gray-800 shadow-lg"
-                    title={movie.title}
-                    onClick={() => handleMovieClick(movie.id)}
-                  >
-                    {movie.poster_path ? (
-                      <div className="relative aspect-video overflow-hidden">
-                        <Image
-                          src={posterBaseUrl + movie.poster_path}
-                          alt={movie.title}
-                          width={300}
-                          height={450}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                          priority
-                        />
-                        {typeof movie.vote_average === "number" && movie.vote_average > 0 ? (
-                          <div className="absolute top-2 right-2 w-10 h-10 rounded-full border-4 border-green-500 flex items-center justify-center text-white font-bold text-sm shadow-lg bg-gray-900">
-                            {movie.vote_average.toFixed(1)}
-                          </div>
-                        ) : null}
-                        <div className="absolute inset-0 bg-black/40 hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                          <div className="relative w-16 h-16 bg-red-600 rounded-full flex items-center justify-center shadow-lg shadow-red-600/50">
-                            <FaPlay className="text-white text-3xl" style={{ marginLeft: '6px' }} />
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="bg-gray-700 h-96 rounded-xl flex items-center justify-center text-gray-400">
-                        No Image
-                      </div>
-                    )}
-                    <div className="p-4">
-                      <p className="text-lg font-semibold truncate">{movie.title}</p>
-                      <p className="text-sm text-indigo-400">
-                        {movie.release_date ? new Date(movie.release_date).getFullYear() : "N/A"}
-                      </p>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          <section className="mb-12">
-            <h2 className="text-4xl font-extrabold mb-8 border-b-4 border-indigo-600 inline-block pb-2">
-              Popular Movies
-            </h2>
-            <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
-              <div className="flex overflow-x-auto space-x-8 scrollbar-thin scrollbar-thumb-indigo-600 scrollbar-track-gray-800">
-                {popular.map((movie) => (
-                  <motion.div
-                    key={movie.id}
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.5 }}
-                    whileHover={{ scale: 1.05, y: -5 }}
-                    className="min-w-[200px] cursor-pointer group relative rounded-2xl overflow-hidden bg-gray-800 shadow-lg"
-                    title={movie.title}
-                    onClick={() => handleMovieClick(movie.id)}
-                  >
-                    {movie.poster_path ? (
-                      <div className="relative aspect-video overflow-hidden">
-                        <Image
-                          src={posterBaseUrl + movie.poster_path}
-                          alt={movie.title}
-                          width={300}
-                          height={450}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                          priority
-                        />
-                        {typeof movie.vote_average === "number" && movie.vote_average > 0 ? (
-                          <div className="absolute top-2 right-2 w-10 h-10 rounded-full border-4 border-green-500 flex items-center justify-center text-white font-bold text-sm shadow-lg bg-gray-900">
-                            {movie.vote_average.toFixed(1)}
-                          </div>
-                        ) : null}
-                        <div className="absolute inset-0 bg-black/40 hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                          <div className="relative w-16 h-16 bg-red-600 rounded-full flex items-center justify-center shadow-lg shadow-red-600/50">
-                            <FaPlay className="text-white text-3xl" style={{ marginLeft: '6px' }} />
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="bg-gray-700 h-96 rounded-xl flex items-center justify-center text-gray-400">
-                        No Image
-                      </div>
-                    )}
-                    <div className="p-4">
-                      <p className="text-lg font-semibold truncate">{movie.title}</p>
-                      <p className="text-sm text-indigo-400">
-                        {movie.release_date ? new Date(movie.release_date).getFullYear() : "N/A"}
-                      </p>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
-          </section>
-
+      <div className={`${container} space-y-12 pt-6`}>
+        {isSearching ? (
           <section>
-            <h2 className="text-4xl font-extrabold mb-8 border-b-4 border-indigo-600 inline-block pb-2">
-              Upcoming Movies
-            </h2>
-            <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl">
-              <div className="flex overflow-x-auto space-x-8 scrollbar-thin scrollbar-thumb-indigo-600 scrollbar-track-gray-800">
-                {upcoming.map((movie) => (
-                  <motion.div
-                    key={movie.id}
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.5 }}
-                    whileHover={{ scale: 1.05, y: -5 }}
-                    className="min-w-[200px] cursor-pointer group relative rounded-2xl overflow-hidden bg-gray-800 shadow-lg"
-                    title={movie.title}
-                    onClick={() => handleMovieClick(movie.id)}
-                  >
-                    {movie.poster_path ? (
-                      <div className="relative aspect-video overflow-hidden">
-                        <Image
-                          src={posterBaseUrl + movie.poster_path}
-                          alt={movie.title}
-                          width={300}
-                          height={450}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                          priority
-                        />
-                        {typeof movie.vote_average === "number" && movie.vote_average > 0 ? (
-                          <div className="absolute top-2 right-2 w-10 h-10 rounded-full border-4 border-green-500 flex items-center justify-center text-white font-bold text-sm shadow-lg bg-gray-900">
-                            {movie.vote_average.toFixed(1)}
-                          </div>
-                        ) : null}
-                        <div className="absolute inset-0 bg-black/40 hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                          <div className="relative w-16 h-16 bg-red-600 rounded-full flex items-center justify-center shadow-lg shadow-red-600/50">
-                            <FaPlay className="text-white text-3xl" style={{ marginLeft: '6px' }} />
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="bg-gray-700 h-96 rounded-xl flex items-center justify-center text-gray-400">
-                        No Image
-                      </div>
-                    )}
-                    <div className="p-4">
-                      <p className="text-lg font-semibold truncate">{movie.title}</p>
-                      <p className="text-sm text-indigo-400">
-                        {movie.release_date ? new Date(movie.release_date).getFullYear() : "N/A"}
-                      </p>
-                    </div>
-                  </motion.div>
+            <h2 className="mb-5 text-xl font-semibold">Search Results</h2>
+            {searchResults.length === 0 ? (
+              <p className="py-16 text-center text-zinc-400">No results found.</p>
+            ) : (
+              <div className={posterGrid}>
+                {searchResults.map((movie) => (
+                  <PosterCard key={movie.id} href={`/movie/${movie.id}`} title={movie.title} posterPath={movie.poster_path} date={movie.release_date} rating={movie.vote_average} />
                 ))}
               </div>
-            </div>
+            )}
           </section>
-        </>
-      )}
+        ) : (
+          [
+            { title: "Trending Movies", movies: trending },
+            { title: "Popular Movies", movies: popular },
+            { title: "Upcoming Movies", movies: upcoming },
+          ].map((row) => (
+            <section key={row.title}>
+              <h2 className="mb-5 text-xl font-semibold">{row.title}</h2>
+              <div className="flex gap-4 overflow-x-auto pb-4">
+                {row.movies.map((movie) => (
+                  <div key={movie.id} className="w-40 shrink-0">
+                    <PosterCard href={`/movie/${movie.id}`} title={movie.title} posterPath={movie.poster_path} date={movie.release_date} rating={movie.vote_average} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))
+        )}
       </div>
     </main>
   );

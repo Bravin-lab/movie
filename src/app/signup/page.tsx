@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
+import { btnPrimary, inputClass } from '@/components/ui';
 
 export default function SignupPage() {
   const [username, setUsername] = useState('');
@@ -66,19 +67,19 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50" style={{ backgroundImage: "url('/25.png')", backgroundSize: 'cover', backgroundPosition: 'center' }}>
-      <div className="max-w-md w-full bg-white bg-opacity-30 p-8 rounded shadow backdrop-blur-md backdrop-filter" style={{ backgroundColor: 'rgba(255, 255, 255, 0.3)' }}>
-        <h2 className="text-2xl font-bold mb-6 text-center text-gray-900">Sign Up</h2>
-        {error && <p className="mb-4 text-red-600">{error}</p>}
-        <form onSubmit={handleSignup} className="space-y-6 text-gray-900">
-          <p className="mt-4 text-center text-sm text-gray-700">
+    <div className="flex min-h-[80vh] items-center justify-center px-6 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-900/60 p-8">
+        <h2 className="mb-6 text-center text-2xl font-bold">Sign Up</h2>
+        {error && <p className="mb-4 text-red-400">{error}</p>}
+        <form onSubmit={handleSignup} className="space-y-5">
+          <p className="mt-4 text-center text-sm text-zinc-400">
             Have an account?{' '}
-            <Link href="/login" className="text-indigo-600 hover:underline">
+            <Link href="/login" className="text-white underline underline-offset-4">
               Sign in
             </Link>
           </p>
           <div>
-            <label htmlFor="username" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="username" className="block text-sm font-medium text-zinc-300">
               Username
             </label>
             <input
@@ -86,13 +87,13 @@ export default function SignupPage() {
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none focus:ring-indigo-500"
+              className={`${inputClass} mt-1`}
               placeholder="Your username"
               required
             />
           </div>
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="email" className="block text-sm font-medium text-zinc-300">
               Email address
             </label>
             <input
@@ -100,13 +101,13 @@ export default function SignupPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none focus:ring-indigo-500"
+              className={`${inputClass} mt-1`}
               placeholder="you@example.com"
               required
             />
           </div>
           <div>
-            <label htmlFor="phone" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="phone" className="block text-sm font-medium text-zinc-300">
               Phone
             </label>
             <input
@@ -114,12 +115,12 @@ export default function SignupPage() {
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none focus:ring-indigo-500"
+              className={`${inputClass} mt-1`}
               placeholder="Your phone number"
             />
           </div>
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="password" className="block text-sm font-medium text-zinc-300">
               Password
             </label>
             <input
@@ -127,7 +128,7 @@ export default function SignupPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 focus:border-indigo-500 focus:outline-none focus:ring-indigo-500"
+              className={`${inputClass} mt-1`}
               placeholder="Enter your password"
               required
             />
@@ -135,7 +136,7 @@ export default function SignupPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded bg-indigo-600 text-white py-2 px-4 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+            className={`${btnPrimary} w-full`}
           >
             {loading ? 'Signing up...' : 'Sign Up'}
           </button>
