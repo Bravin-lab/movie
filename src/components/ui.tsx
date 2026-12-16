@@ -184,12 +184,14 @@ export const streamServers: { name: string; url: (t: StreamTarget) => string }[]
   },
 ];
 
-// No allow-popups and no allow-top-navigation: the player cannot open new tabs
-// or redirect your site, which blocks most popup ads.
+// Used only when "Block popups" is ticked. No allow-popups and no allow-top-navigation:
+// the player cannot open new tabs or redirect your site. Many servers refuse to play with it.
 const playerSandbox = "allow-scripts allow-same-origin allow-forms allow-presentation";
 
 export function StreamModal({ target, title, onClose }: { target: StreamTarget; title: string; onClose: () => void }) {
   const [serverIndex, setServerIndex] = useState(0);
+  // Off by default: most servers refuse to play inside a sandboxed frame
+  const [blockPopups, setBlockPopups] = useState(false);
   // Changing the key reloads the iframe, even if two servers happen to share a link
   const src = streamServers[serverIndex].url(target);
 
@@ -211,6 +213,10 @@ export function StreamModal({ target, title, onClose }: { target: StreamTarget; 
               {server.name}
             </button>
           ))}
+          <label className="ml-auto flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
+            <input type="checkbox" checked={blockPopups} onChange={(e) => setBlockPopups(e.target.checked)} className="h-4 w-4 accent-red-600" />
+            Block popups (some servers won&apos;t play)
+          </label>
         </div>
         <button
           onClick={onClose}
@@ -220,17 +226,16 @@ export function StreamModal({ target, title, onClose }: { target: StreamTarget; 
           &times;
         </button>
         <iframe
-          key={`${serverIndex}-${src}`}
+          key={`${serverIndex}-${src}-${blockPopups}`}
           src={src}
           title={title}
-          sandbox={playerSandbox}
-          referrerPolicy="no-referrer"
+          sandbox={blockPopups ? playerSandbox : undefined}
           className="w-full flex-1 border-0"
           allowFullScreen
           allow="autoplay; encrypted-media; fullscreen"
         />
         <p className="border-t border-white/10 px-4 py-2 text-xs text-zinc-400">
-          Blank screen or error? Try another server. For fewer ads, use Brave or the uBlock Origin extension.
+          Blank screen or error? Try another server, or untick &quot;Block popups&quot;. For fewer ads, use Brave or the uBlock Origin extension.
         </p>
       </div>
     </div>
