@@ -1,86 +1,34 @@
-import React, { useState } from "react";
-import { inputClass } from "@/components/ui";
+"use client";
 
-export default function SupportFeedback() {
-  const [message, setMessage] = useState("");
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
-  const [error, setError] = useState<string | null>(null);
+import { Genre } from "@/lib/tmdb";
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setStatus("sending");
-    setError(null);
+export interface GenreDropdownProps {
+  genres: Genre[];
+  selectedGenre: number | null;
+  onChange: (genreId: number | null) => void;
+}
 
-    try {
-      const response = await fetch("/api/support-feedback", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, message }),
-      });
-
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || "Failed to send feedback");
-      }
-
-      setStatus("success");
-      setEmail("");
-      setMessage("");
-    } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("Failed to send feedback");
-      }
-      setStatus("error");
-    }
-  };
-
+export default function GenreDropdown({
+  genres,
+  selectedGenre,
+  onChange,
+}: GenreDropdownProps) {
   return (
-    <section>
-      <h2 className="mb-6 text-xl font-semibold">Support &amp; Feedback</h2>
-      {status === "success" && (
-        <div role="status" className="mb-6 rounded-lg border border-green-500/30 bg-green-500/10 p-4 text-center text-green-400">
-          Thank you for your feedback!
-        </div>
-      )}
-      {error && (
-        <div role="alert" className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-center text-red-400">
-          {error}
-        </div>
-      )}
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          <label htmlFor="email" className="mb-2 block text-sm font-medium text-zinc-300">
-            Email (optional)
-          </label>
-          <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} placeholder="Your email address" />
-        </div>
-        <div>
-          <label htmlFor="message" className="mb-2 block text-sm font-medium text-zinc-300">
-            Message
-          </label>
-          <textarea
-            id="message"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            required
-            rows={5}
-            className={`${inputClass} resize-none`}
-            placeholder="Describe your issue or suggestion"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={status === "sending"}
-          className="flex h-12 w-full items-center justify-center rounded-lg bg-red-600 font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {status === "sending" ? "Sending..." : "Send Feedback"}
-        </button>
-      </form>
-    </section>
+    <select
+      aria-label="Filter by genre"
+      value={selectedGenre ?? ""}
+      onChange={(e) => {
+        const value = e.target.value;
+        onChange(value === "" ? null : Number(value));
+      }}
+      className="w-full rounded-lg border border-white/10 bg-zinc-900 px-4 py-3 text-white placeholder-zinc-500 focus:border-white/40 focus:outline-none"
+    >
+      <option value="">All genres</option>
+      {genres.map((genre) => (
+        <option key={genre.id} value={String(genre.id)}>
+          {genre.name}
+        </option>
+      ))}
+    </select>
   );
 }
