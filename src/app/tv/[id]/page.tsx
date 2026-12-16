@@ -8,7 +8,7 @@ import { searchYouTubeTrailer } from "@/lib/youtube";
 import { FaPlay } from "react-icons/fa";
 import WatchlistFavoriteButtons from "@/components/WatchlistFavoriteButtons";
 import { useUser } from "@/lib/UserContext";
-import { CastRow, DetailHero, PageLoader, PosterCard, VideoModal, btnPrimary, btnSecondary, container, formatDate, inputClass } from "@/components/ui";
+import { CastRow, DetailHero, PageLoader, PosterCard, StreamModal, VideoModal, btnPrimary, btnSecondary, container, formatDate, inputClass } from "@/components/ui";
 
 interface TVShowDetails {
   id: number;
@@ -141,7 +141,6 @@ export default function TVShowDetailsPage({ params }: Props) {
   }
 
   const canPlay = selectedSeason !== null && selectedEpisode !== null;
-  const playerSrc = `/api/proxy-iframe?url=${encodeURIComponent(`https://vidsrc.mov/embed/tv/${tvShow.id}/${selectedSeason}/${selectedEpisode}`)}`;
 
   const meta = [
     formatDate(tvShow.first_air_date),
@@ -200,7 +199,6 @@ export default function TVShowDetailsPage({ params }: Props) {
           <section>
             <h2 className="mb-5 text-xl font-semibold">Watch Now</h2>
             <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">
-              <iframe src={playerSrc} title={`Episode ${selectedEpisode} Player`} className="h-full w-full border-0" allowFullScreen allow="autoplay; encrypted-media" />
               <button
                 className="absolute inset-0 flex items-center justify-center bg-black/40 transition-colors hover:bg-black/20"
                 onClick={() => setShowStreamingPlayer(true)}
@@ -232,7 +230,7 @@ export default function TVShowDetailsPage({ params }: Props) {
       </div>
 
       {showStreamingPlayer && canPlay && (
-        <VideoModal src={playerSrc} title={`Episode ${selectedEpisode} Player`} onClose={() => setShowStreamingPlayer(false)} />
+        <StreamModal target={{ type: "tv", id: tvShow.id, season: selectedSeason, episode: selectedEpisode }} title={`Episode ${selectedEpisode} Player`} onClose={() => setShowStreamingPlayer(false)} />
       )}
 
       {showYouTubePlayer && youtubeVideoId && (

@@ -9,7 +9,7 @@ import { FaPlay } from "react-icons/fa";
 import WatchlistFavoriteButtons from "@/components/WatchlistFavoriteButtons";
 import DownloadSection from "@/components/DownloadSection";
 import { useUser } from "@/lib/UserContext";
-import { CastRow, DetailHero, PageLoader, PosterCard, VideoModal, btnPrimary, btnSecondary, container, formatDate, formatRuntime } from "@/components/ui";
+import { CastRow, DetailHero, PageLoader, PosterCard, StreamModal, VideoModal, btnPrimary, btnSecondary, container, formatDate, formatRuntime } from "@/components/ui";
 
 interface MovieDetails {
   id: number;
@@ -122,8 +122,6 @@ export default function MovieDetailsPage({ params }: Props) {
       (video.type === "Trailer" || video.type === "Teaser")
   );
 
-  const playerSrc = `/api/proxy-iframe?url=${encodeURIComponent(`https://vidsrc.mov/embed/movie/${movie.id}`)}`;
-
   const meta = [
     formatDate(movie.release_date),
     movie.vote_average ? `★ ${movie.vote_average.toFixed(1)}` : null,
@@ -159,7 +157,6 @@ export default function MovieDetailsPage({ params }: Props) {
           <section>
             <h2 className="mb-5 text-xl font-semibold">Watch Now</h2>
             <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">
-              <iframe src={playerSrc} title={`${movie.title} Streaming Player`} className="h-full w-full border-0" allowFullScreen allow="autoplay; encrypted-media" />
               <button
                 className="absolute inset-0 flex items-center justify-center bg-black/40 transition-colors hover:bg-black/20"
                 onClick={() => setShowStreamingPlayer(true)}
@@ -191,7 +188,7 @@ export default function MovieDetailsPage({ params }: Props) {
       </div>
 
       {showStreamingPlayer && (
-        <VideoModal src={playerSrc} title={`${movie.title} Streaming Player`} onClose={() => setShowStreamingPlayer(false)} />
+        <StreamModal target={{ type: "movie", id: movie.id }} title={`${movie.title} Streaming Player`} onClose={() => setShowStreamingPlayer(false)} />
       )}
 
       {showYouTubePlayer && (trailer || youtubeVideoId) && (

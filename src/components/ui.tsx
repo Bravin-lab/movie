@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 
 export const container = "mx-auto w-full max-w-6xl px-6";
 export const btnPrimary =
@@ -140,5 +143,96 @@ export function DetailHero({ backdropPath, onBack, children }: { backdropPath: s
         <div className="flex max-w-xl flex-col gap-5">{children}</div>
       </div>
     </section>
+  );
+}
+
+/* ---------- Streaming servers ----------
+   Add, remove or reorder servers here. Each one builds its embed link
+   from the TMDB id (and the season/episode for TV shows). */
+export type StreamTarget =
+  | { type: "movie"; id: number }
+  | { type: "tv"; id: number; season: number; episode: number };
+
+export const streamServers: { name: string; url: (t: StreamTarget) => string }[] = [
+  {
+    name: "Server 1",
+    url: (t) =>
+      t.type === "movie"
+        ? `https://vidsrc.mov/embed/movie/${t.id}`
+        : `https://vidsrc.mov/embed/tv/${t.id}/${t.season}/${t.episode}`,
+  },
+  {
+    name: "Server 2",
+    url: (t) =>
+      t.type === "movie"
+        ? `https://vidsrc.to/embed/movie/${t.id}`
+        : `https://vidsrc.to/embed/tv/${t.id}/${t.season}/${t.episode}`,
+  },
+  {
+    name: "Server 3",
+    url: (t) =>
+      t.type === "movie"
+        ? `https://embed.su/embed/movie/${t.id}`
+        : `https://embed.su/embed/tv/${t.id}/${t.season}/${t.episode}`,
+  },
+  {
+    name: "Server 4",
+    url: (t) =>
+      t.type === "movie"
+        ? `https://www.2embed.cc/embed/${t.id}`
+        : `https://www.2embed.cc/embedtv/${t.id}&s=${t.season}&e=${t.episode}`,
+  },
+];
+
+// No allow-popups and no allow-top-navigation: the player cannot open new tabs
+// or redirect your site, which blocks most popup ads.
+const playerSandbox = "allow-scripts allow-same-origin allow-forms allow-presentation";
+
+export function StreamModal({ target, title, onClose }: { target: StreamTarget; title: string; onClose: () => void }) {
+  const [serverIndex, setServerIndex] = useState(0);
+  // Changing the key reloads the iframe, even if two servers happen to share a link
+  const src = streamServers[serverIndex].url(target);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4" onClick={onClose}>
+      <div
+        className="relative flex h-full max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-black"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-4 py-3 pr-16">
+          {streamServers.map((server, i) => (
+            <button
+              key={server.name}
+              onClick={() => setServerIndex(i)}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                i === serverIndex ? "bg-red-600 text-white" : "bg-white/10 text-zinc-300 hover:bg-white/20"
+              }`}
+            >
+              {server.name}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={onClose}
+          aria-label="Close player"
+          className="absolute right-3 top-2 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-2xl text-white transition hover:bg-red-600"
+        >
+          &times;
+        </button>
+        <iframe
+          key={`${serverIndex}-${src}`}
+          src={src}
+          title={title}
+          sandbox={playerSandbox}
+          referrerPolicy="no-referrer"
+          className="w-full flex-1 border-0"
+          allowFullScreen
+          allow="autoplay; encrypted-media; fullscreen"
+        />
+        <p className="border-t border-white/10 px-4 py-2 text-xs text-zinc-400">
+          Blank screen or error? Try another server. For fewer ads, use Brave or the uBlock Origin extension.
+        </p>
+      </div>
+    </div>
   );
 }
