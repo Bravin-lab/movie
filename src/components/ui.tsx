@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export const container = "mx-auto w-full max-w-6xl px-6";
 export const btnPrimary =
@@ -192,7 +192,19 @@ export function StreamModal({ target, title, onClose }: { target: StreamTarget; 
   const [serverIndex, setServerIndex] = useState(0);
   // Off by default: most servers refuse to play inside a sandboxed frame
   const [blockPopups, setBlockPopups] = useState(false);
-  // Changing the key reloads the iframe, even if two servers happen to share a link
+
+  // While the player is open, ask for confirmation before the page is navigated away.
+  // If an ad inside the player tries to redirect this whole site, the browser shows
+  // "Leave site?" and the user can press Stay.
+  useEffect(() => {
+    const guard = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, []);
+
   const src = streamServers[serverIndex].url(target);
 
   return (
