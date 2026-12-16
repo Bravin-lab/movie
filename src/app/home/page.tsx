@@ -5,7 +5,7 @@ import Link from "next/link";
 import * as tmdb from "@/lib/tmdb";
 import GenreDropdown from "@/components/GenreDropdown";
 import { FiSearch, FiX } from "react-icons/fi";
-import { PageLoader, PosterCard, btnPrimary, btnSecondary, container, inputClass, posterGrid } from "@/components/ui";
+import { PageLoader, PosterCard, btnPrimary, btnSecondary, inputClass, posterGrid } from "@/components/ui";
 
 interface Movie {
   id: number;
@@ -32,6 +32,20 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
+  const [slideIndex, setSlideIndex] = useState(0);
+
+  // Featured slides: the first few trending movies that have a backdrop image
+  const slides = trending.filter((movie) => movie.backdrop_path).slice(0, 6);
+  const slideCount = slides.length;
+
+  // Change the featured movie and background every 7 seconds
+  useEffect(() => {
+    if (slideCount < 2) return;
+    const timer = setInterval(() => {
+      setSlideIndex((prev) => (prev + 1) % slideCount);
+    }, 7000);
+    return () => clearInterval(timer);
+  }, [slideCount]);
 
   useEffect(() => {
     async function fetchGenres() {
@@ -108,25 +122,26 @@ export default function HomePage() {
     setSearchResults([]);
   }
 
-  const featured = trending.find((movie) => movie.backdrop_path);
+  const featured = slides[slideIndex % Math.max(slideCount, 1)];
 
   return (
     <main className="min-h-screen pb-16">
       <header className="relative flex min-h-[60vh] items-end">
-        {featured && (
-          <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+          {slides.map((movie, i) => (
             <div
-              className="absolute inset-0 bg-cover bg-top lg:left-[15%]"
-              style={{ backgroundImage: `url(https://image.tmdb.org/t/p/w1280${featured.backdrop_path})` }}
+              key={movie.id}
+              className={`absolute inset-0 bg-cover bg-top transition-opacity duration-1000 lg:left-[15%] ${i === slideIndex ? "opacity-100" : "opacity-0"}`}
+              style={{ backgroundImage: `url(https://image.tmdb.org/t/p/w1280${movie.backdrop_path})` }}
             />
-          </div>
-        )}
+          ))}
+        </div>
         <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0b] via-[#0a0a0b]/75 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0b] to-transparent to-60%" />
 
-        <div className={`${container} relative pb-10 pt-20`}>
+        <div className="relative w-full px-6 pb-10 pt-20 sm:px-10">
           {featured && !isSearching && (
-            <div className="mb-10 max-w-xl">
+            <div key={featured.id} className="mb-10 max-w-xl animate-[fadein_0.8s_ease]">
               <p className="mb-2 text-sm text-zinc-400">{selectedGenre === null ? "Trending this week" : "Featured"}</p>
               <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">{featured.title}</h1>
               {featured.overview && <p className="mt-4 line-clamp-3 leading-relaxed text-zinc-300">{featured.overview}</p>}
@@ -162,7 +177,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <div className={`${container} space-y-12 pt-6`}>
+      <div className="w-full space-y-12 px-6 pt-6 sm:px-10">
         {isSearching ? (
           <section>
             <h2 className="mb-5 text-xl font-semibold">Search Results</h2>
@@ -186,7 +201,7 @@ export default function HomePage() {
               <h2 className="mb-5 text-xl font-semibold">{row.title}</h2>
               <div className="flex gap-4 overflow-x-auto pb-4">
                 {row.movies.map((movie) => (
-                  <div key={movie.id} className="w-40 shrink-0">
+                  <div key={movie.id} className="w-40 shrink-0 sm:w-44">
                     <PosterCard href={`/movie/${movie.id}`} title={movie.title} posterPath={movie.poster_path} date={movie.release_date} rating={movie.vote_average} />
                   </div>
                 ))}

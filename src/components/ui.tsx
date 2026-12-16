@@ -133,7 +133,7 @@ export function DetailHero({ backdropPath, onBack, children }: { backdropPath: s
       )}
       <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0b] via-[#0a0a0b]/80 to-[#0a0a0b]/30 lg:via-[#0a0a0b] lg:via-30% lg:to-transparent lg:to-75%" />
       <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0b] to-transparent to-50%" />
-      <button onClick={onBack} className="absolute left-6 top-6 z-20 rounded-lg border border-white/15 bg-black/40 px-4 py-2 text-sm font-semibold backdrop-blur transition hover:bg-black/70">
+      <button onClick={onBack} className="absolute left-6 top-20 z-20 rounded-lg border border-white/15 bg-black/40 px-4 py-2 text-sm font-semibold backdrop-blur transition hover:bg-black/70">
         &larr; Back
       </button>
       <div className={`${container} relative pb-10 pt-32`}>
