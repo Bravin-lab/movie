@@ -6,6 +6,7 @@ export const runtime = "nodejs";
  */
 const NAV_SCRIPT_PATTERNS = [
   "window.open",
+  "open(",
   "window.location",
   "location.replace",
   "location.assign",
@@ -18,12 +19,23 @@ const NAV_SCRIPT_PATTERNS = [
   "parent.",
   "addEventListener",
   "attachEvent",
-  "onclick",
-  "onmousedown",
-  "onmouseup",
-  "oncontextmenu",
-  "open(",
   "navigate",
+  "setTimeout",
+  "setInterval",
+];
+
+/**
+ * Inline event-handler attributes on HTML elements that typically trigger
+ * redirect ads (e.g. <button onclick="location.href='...'">Play</button>).
+ * Stripped server-side as an additional defense-in-depth layer.
+ */
+const INLINE_HANDLER_PATTERNS = [
+  /\bonclick\s*=\s*(["'])[\s\S]*?\1/gi,
+  /\bonmousedown\s*=\s*(["'])[\s\S]*?\1/gi,
+  /\bonmouseup\s*=\s*(["'])[\s\S]*?\1/gi,
+  /\boncontextmenu\s*=\s*(["'])[\s\S]*?\1/gi,
+  /\bontouchstart\s*=\s*(["'])[\s\S]*?\1/gi,
+  /\bontouchend\s*=\s*(["'])[\s\S]*?\1/gi,
 ];
 
 /**
@@ -117,21 +129,30 @@ export async function GET(request: Request) {
     }
   );
 
-  // 2. Strip <meta http-equiv="refresh"> redirect tags.
+  // 2. Strip inline event-handler attributes that trigger redirect ads.
+  for (const pattern of INLINE_HANDLER_PATTERNS) {
+    html = html.replace(pattern, "");
+  }
+
+  // 2b. Strip target="_blank" / target attributes that open new tabs/popups.
+  html = html.replace(/\btarget\s*=\s*(["'])_blank\1/gi, "");
+  html = html.replace(/\btarget\s*=\s*(["'])[\s\S]*?\1/gi, "");
+
+  // 3. Strip <meta http-equiv="refresh"> redirect tags.
   html = html.replace(/<meta\b[^>]*http-equiv=["']refresh["'][^>]*>/gi, "");
 
-  // 3. Convert <a> tags to <span> so anchor clicks cannot navigate away.
+  // 4. Convert <a> tags to <span> so anchor clicks cannot navigate away.
   html = html.replace(/<a\b[^>]*>/gi, "<span>");
   html = html.replace(/<\/a>/gi, "</span>");
 
-  // 4. Convert <form> tags to <div> so form submissions cannot redirect.
+  // 5. Convert <form> tags to <div> so form submissions cannot redirect.
   html = html.replace(/<form\b[^>]*>/gi, "<div>");
   html = html.replace(/<\/form>/gi, "</div>");
 
-  // 5. Strip nested <iframe> tags (often carry their own ad redirects).
+  // 6. Strip nested <iframe> tags (often carry their own ad redirects).
   html = html.replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, "");
 
-  // 6. Inject the click/location guard + ad-hiding CSS as early as possible.
+  // 7. Inject the click/location guard + ad-hiding CSS as early as possible.
   const injection = `<style>${AD_STYLE}</style><script>${GUARD_SCRIPT}</script>`;
   if (/<\/head>/i.test(html)) {
     html = html.replace(/<\/head>/i, injection + "</head>");
