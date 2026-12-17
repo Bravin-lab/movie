@@ -71,6 +71,10 @@ const GUARD_SCRIPT = `
       const POPUP_SELECTORS =
         "[class*='ad'], [id*='ad'], [class*='popup'], [id*='popup']," +
         "[class*='overlay'], [id*='overlay'], [class*='banner']," +
+        "[class*='bonus'], [id*='bonus'], [class*='claim'], [id*='claim']," +
+        "[class*='timer'], [id*='timer'], [class*='countdown'], [id*='countdown']," +
+        "[class*='prize'], [id*='prize'], [class*='reward'], [id*='reward']," +
+        "[class*='modal'], [id*='modal'], [class*='dialog'], [id*='dialog']," +
         ".ads, .ad, #ads, #ad, .banner, .popup, .overlay, .popad," +
         ".popup-ad, .redirect-ad, #popad, .interstitial";
 
@@ -108,12 +112,42 @@ const GUARD_SCRIPT = `
         });
         mo.observe(document.documentElement, { childList: true });
       }
+      // 7. Periodic scanner: remove ad-like elements every 1.5s (catches
+      //    randomized class names that CSS selectors miss).
+      setInterval(() => {
+        try {
+          removePopups();
+          // Also remove elements that look like full-screen ad overlays
+          const all = document.querySelectorAll("div");
+          for (const el of all) {
+            const style = el.getAttribute("style") || "";
+            const cls = el.getAttribute("class") || "";
+            const id = el.getAttribute("id") || "";
+            const combo = (style + " " + cls + " " + id).toLowerCase();
+            if (
+              (combo.includes("position:fixed") || combo.includes("position:fixed")) &&
+              (combo.includes("z-index") || combo.includes("zindex")) &&
+              (combo.includes("bonus") || combo.includes("claim") ||
+               combo.includes("ad") || combo.includes("popup") ||
+               combo.includes("overlay") || combo.includes("timer") ||
+               combo.includes("countdown") || combo.includes("reward") ||
+               combo.includes("prize") || combo.includes("modal") ||
+               combo.includes("dialog") || combo.includes("interstitial"))
+            ) {
+              el.remove();
+            }
+          }
+        } catch (_) {}
+      }, 1500);
     } catch (_) {}
   })();
 `;
 
 /**
- * Defensive CSS to hide common ad / overlay / bonus-popup containers.
+ * Defensive CSS to hide ad / overlay / bonus-popup containers.
+ *
+ * Targets both class-name patterns AND behavioral patterns (fixed-position
+ * full-screen overlays with high z-index, which is how most popup ads work).
  */
 const AD_STYLE = `
   [class*="ad"], [id*="ad"], [class*="banner"], [id*="banner"],
@@ -130,6 +164,17 @@ const AD_STYLE = `
     height: 0 !important;
     width: 0 !important;
     overflow: hidden !important;
+    pointer-events: none !important;
+    z-index: -1 !important;
+  }
+
+  /* Hide full-screen fixed overlays (typical popup ad behavior) */
+  [style*="position:fixed"][style*="z-index"],
+  div[style*="position: fixed"][style*="z-index: 9"],
+  div[style*="position: fixed"][style*="z-index: 1"],
+  div[style*="position:fixed"][style*="top: 0"][style*="left: 0"] {
+    display: none !important;
+    visibility: hidden !important;
     pointer-events: none !important;
     z-index: -1 !important;
   }
