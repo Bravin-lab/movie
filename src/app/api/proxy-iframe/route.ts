@@ -74,6 +74,13 @@ const GUARD_SCRIPT = `
         ".ads, .ad, #ads, #ad, .banner, .popup, .overlay, .popad," +
         ".popup-ad, .redirect-ad, #popad, .interstitial";
 
+      // Remove existing popup elements already in the DOM
+      function removePopups() {
+        const els = document.querySelectorAll(POPUP_SELECTORS);
+        for (const el of els) el.remove();
+      }
+      removePopups();
+
       const observer = new MutationObserver((mutations) => {
         for (const m of mutations) {
           for (const node of m.addedNodes) {
@@ -106,11 +113,15 @@ const GUARD_SCRIPT = `
 `;
 
 /**
- * Defensive CSS to hide common ad / overlay containers.
+ * Defensive CSS to hide common ad / overlay / bonus-popup containers.
  */
 const AD_STYLE = `
   [class*="ad"], [id*="ad"], [class*="banner"], [id*="banner"],
   [class*="popup"], [id*="popup"], [class*="overlay"], [id*="overlay"],
+  [class*="bonus"], [id*="bonus"], [class*="claim"], [id*="claim"],
+  [class*="timer"], [id*="timer"], [class*="countdown"], [id*="countdown"],
+  [class*="prize"], [id*="prize"], [class*="reward"], [id*="reward"],
+  [class*="modal"], [id*="modal"], [class*="dialog"], [id*="dialog"],
   .ads, .ad, #ads, #ad, .banner, .popup, .overlay, .popad,
   .popup-ad, .redirect-ad, #popad, .interstitial,
   [class*="close-ad"], [id*="close-ad"] {
