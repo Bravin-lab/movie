@@ -49,20 +49,58 @@ const INLINE_HANDLER_PATTERNS = [
 const GUARD_SCRIPT = `
   (function(){
     try {
-      // Neutralise location-based redirects from inside the iframe
+      // 1. Disable window.open entirely
+      window.open = function(){ return null; };
+
+      // 2. Neutralise location-based redirects
       const proto = window.Location.prototype;
       const def = Object.defineProperty;
       def(proto, "href", { set: function(){}, configurable: true });
       def(proto, "replace", { value: function(){}, configurable: true });
       def(proto, "assign", { value: function(){}, configurable: true });
 
-      // Block click-driven redirect ads at the document level (capture phase)
+      // 3. Block click-driven redirect ads at the document level (capture phase)
       const block = (e) => {
         try { e.preventDefault(); e.stopImmediatePropagation(); } catch (_) {}
       };
       document.addEventListener("click", block, true);
       document.addEventListener("mousedown", block, true);
       document.addEventListener("mouseup", block, true);
+
+      // 4. MutationObserver: remove popup / ad / overlay elements as they appear
+      const POPUP_SELECTORS =
+        "[class*='ad'], [id*='ad'], [class*='popup'], [id*='popup']," +
+        "[class*='overlay'], [id*='overlay'], [class*='banner']," +
+        ".ads, .ad, #ads, #ad, .banner, .popup, .overlay, .popad," +
+        ".popup-ad, .redirect-ad, #popad, .interstitial";
+
+      const observer = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          for (const node of m.addedNodes) {
+            if (node.nodeType !== 1) continue;
+            const el = node;
+            if (el.matches && el.matches(POPUP_SELECTORS)) {
+              el.remove();
+              continue;
+            }
+            // Remove child elements matching popup selectors
+            const matches = el.querySelectorAll ? el.querySelectorAll(POPUP_SELECTORS) : [];
+            for (const match of matches) match.remove();
+          }
+        }
+      });
+
+      if (document.body) {
+        observer.observe(document.body, { childList: true, subtree: true });
+      } else {
+        const mo = new MutationObserver(() => {
+          if (document.body) {
+            mo.disconnect();
+            observer.observe(document.body, { childList: true, subtree: true });
+          }
+        });
+        mo.observe(document.documentElement, { childList: true });
+      }
     } catch (_) {}
   })();
 `;
@@ -74,12 +112,15 @@ const AD_STYLE = `
   [class*="ad"], [id*="ad"], [class*="banner"], [id*="banner"],
   [class*="popup"], [id*="popup"], [class*="overlay"], [id*="overlay"],
   .ads, .ad, #ads, #ad, .banner, .popup, .overlay, .popad,
-  .popup-ad, .redirect-ad, #popad, .interstitial {
+  .popup-ad, .redirect-ad, #popad, .interstitial,
+  [class*="close-ad"], [id*="close-ad"] {
     display: none !important;
     visibility: hidden !important;
     height: 0 !important;
     width: 0 !important;
     overflow: hidden !important;
+    pointer-events: none !important;
+    z-index: -1 !important;
   }
 `;
 
