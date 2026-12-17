@@ -153,7 +153,7 @@ export type StreamTarget =
   | { type: "movie"; id: number }
   | { type: "tv"; id: number; season: number; episode: number };
 
-export const streamServers: { name: string; url: (t: StreamTarget) => string }[] = [
+export const streamServers: { name: string; url: (t: StreamTarget) => string; proxied?: boolean }[] = [
   {
     name: "Server 1",
     url: (t) =>
@@ -182,7 +182,21 @@ export const streamServers: { name: string; url: (t: StreamTarget) => string }[]
         ? `https://www.2embed.cc/embed/${t.id}`
         : `https://www.2embed.cc/embedtv/${t.id}&s=${t.season}&e=${t.episode}`,
   },
+  {
+    // Goes through your own /api/proxy-iframe filter. It always runs in a sandbox without
+    // allow-same-origin, so the proxied page can never read your site's login session.
+    name: "Server 5 (filtered)",
+    proxied: true,
+    url: (t) =>
+      `/api/proxy-iframe?url=${encodeURIComponent(
+        t.type === "movie"
+          ? `https://vidsrc.mov/embed/movie/${t.id}`
+          : `https://vidsrc.mov/embed/tv/${t.id}/${t.season}/${t.episode}`
+      )}`,
+  },
 ];
+
+const proxySandbox = "allow-scripts allow-forms allow-presentation";
 
 // Used only when "Block popups" is ticked. No allow-popups and no allow-top-navigation:
 // the player cannot open new tabs or redirect your site. Many servers refuse to play with it.
@@ -205,7 +219,9 @@ export function StreamModal({ target, title, onClose }: { target: StreamTarget; 
     return () => window.removeEventListener("beforeunload", guard);
   }, []);
 
-  const src = streamServers[serverIndex].url(target);
+  const server = streamServers[serverIndex];
+  const src = server.url(target);
+  const sandbox = server.proxied ? proxySandbox : blockPopups ? playerSandbox : undefined;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4" onClick={onClose}>
@@ -241,7 +257,7 @@ export function StreamModal({ target, title, onClose }: { target: StreamTarget; 
           key={`${serverIndex}-${src}-${blockPopups}`}
           src={src}
           title={title}
-          sandbox={blockPopups ? playerSandbox : undefined}
+          sandbox={sandbox}
           className="w-full flex-1 border-0"
           allowFullScreen
           allow="autoplay; encrypted-media; fullscreen"
