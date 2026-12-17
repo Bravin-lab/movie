@@ -1,10 +1,10 @@
 export const runtime = "nodejs";
 
 /**
- * Patterns that indicate a script performs a redirect or opens a popup.
- * Any <script> block containing one of these is stripped server-side.
+ * Patterns that indicate a <script> block performs navigation, popups,
+ * or click-based redirect ads. Any matching script is stripped server-side.
  */
-const REDIRECT_PATTERNS = [
+const NAV_SCRIPT_PATTERNS = [
   "window.open",
   "window.location",
   "location.replace",
@@ -14,15 +14,49 @@ const REDIRECT_PATTERNS = [
   "self.location",
   "document.location",
   "location =",
+  "top.",
+  "parent.",
+  "addEventListener",
+  "attachEvent",
+  "onclick",
+  "onmousedown",
+  "onmouseup",
+  "oncontextmenu",
+  "open(",
+  "navigate",
 ];
 
 /**
- * Inline event-handler attributes that typically trigger popups / redirects.
+ * Defensive JS injected at the very top of every proxied page. It runs before
+ * the streaming site's own scripts and neutralises redirect-based ads:
+ *   * location.href / replace / assign are made no-ops (clicking the player
+     can no longer navigate the iframe away)
+   * all clicks and mousedowns are cancelled in capture phase so ad overlays
+     and hijacked play buttons cannot trigger a redirect
  */
-const HANDLER_PATTERNS = [/\bonclick\s*=\s*"[^"]*"/gi, /\bonclick\s*=\s*'[^']*'/gi];
+const GUARD_SCRIPT = `
+  (function(){
+    try {
+      // Neutralise location-based redirects from inside the iframe
+      const proto = window.Location.prototype;
+      const def = Object.defineProperty;
+      def(proto, "href", { set: function(){}, configurable: true });
+      def(proto, "replace", { value: function(){}, configurable: true });
+      def(proto, "assign", { value: function(){}, configurable: true });
+
+      // Block click-driven redirect ads at the document level (capture phase)
+      const block = (e) => {
+        try { e.preventDefault(); e.stopImmediatePropagation(); } catch (_) {}
+      };
+      document.addEventListener("click", block, true);
+      document.addEventListener("mousedown", block, true);
+      document.addEventListener("mouseup", block, true);
+    } catch (_) {}
+  })();
+`;
 
 /**
- * Defensive CSS injected into every proxied page to hide common ad containers.
+ * Defensive CSS to hide common ad / overlay containers.
  */
 const AD_STYLE = `
   [class*="ad"], [id*="ad"], [class*="banner"], [id*="banner"],
@@ -38,30 +72,6 @@ const AD_STYLE = `
 `;
 
 /**
- * Defensive JS injected into every proxied page to neutralize popup/redirect
- * attempts that survive server-side stripping.
- */
-const AD_SCRIPT = `
-  (function () {
-    try { window.open = function () { return null; }; } catch (_) {}
-    try {
-      const proto = window.Location.prototype;
-      const origReplace = proto.replace;
-      proto.replace = function () { return; };
-      const origAssign = proto.assign;
-      proto.assign = function () { return; };
-      const desc = Object.getOwnPropertyDescriptor(proto, "href");
-      if (desc && desc.set) {
-        Object.defineProperty(proto, "href", {
-          set: function () {},
-          configurable: true,
-        });
-      }
-    } catch (_) {}
-  })();
-`;
-
-/**
  * Server-side proxy for streaming embed iframes with ad/popup/redirect filtering.
  *
  * Usage: /api/proxy-iframe?url=<encoded embed url>
@@ -69,9 +79,9 @@ const AD_SCRIPT = `
  * StreamModal renders the result in a sandboxed iframe (sandbox without
  * `allow-same-origin` and without `allow-popups`), so the proxied page is
  * treated as cross-origin and cannot read this site's cookies or session.
- * We additionally strip redirect/popup scripts and inject defensive CSS/JS
- * to suppress ad overlays and navigation hijacks while leaving the movie
- * player intact.
+ * We additionally strip navigation scripts, neutralise location changes,
+ * cancel click-driven redirects, and strip anchor/form tags so the player
+ * cannot be hijacked into an ad redirect.
  */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -98,23 +108,31 @@ export async function GET(request: Request) {
 
   let html = await res.text();
 
-  // 1. Strip <script> blocks that perform redirects or open popups.
+  // 1. Strip <script> blocks that perform navigation / popups / click hijack.
   html = html.replace(
     /<script\b[^>]*>([\s\S]*?)<\/script>/gi,
     (_match, body) => {
-      if (REDIRECT_PATTERNS.some((p) => body.includes(p))) return "";
+      if (NAV_SCRIPT_PATTERNS.some((p) => body.includes(p))) return "";
       return `<script>${body}</script>`;
     }
   );
 
-  // 2. Strip inline onclick/onmouseover handlers that trigger popups/redirects.
-  for (const pattern of HANDLER_PATTERNS) {
-    html = html.replace(pattern, "");
-  }
+  // 2. Strip <meta http-equiv="refresh"> redirect tags.
+  html = html.replace(/<meta\b[^>]*http-equiv=["']refresh["'][^>]*>/gi, "");
 
-  // 3. Inject defensive stylesheet + neutralisation script before </head>,
-  //    falling back to the start of the body if no head exists.
-  const injection = `<style>${AD_STYLE}</style><script>${AD_SCRIPT}</script>`;
+  // 3. Convert <a> tags to <span> so anchor clicks cannot navigate away.
+  html = html.replace(/<a\b[^>]*>/gi, "<span>");
+  html = html.replace(/<\/a>/gi, "</span>");
+
+  // 4. Convert <form> tags to <div> so form submissions cannot redirect.
+  html = html.replace(/<form\b[^>]*>/gi, "<div>");
+  html = html.replace(/<\/form>/gi, "</div>");
+
+  // 5. Strip nested <iframe> tags (often carry their own ad redirects).
+  html = html.replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, "");
+
+  // 6. Inject the click/location guard + ad-hiding CSS as early as possible.
+  const injection = `<style>${AD_STYLE}</style><script>${GUARD_SCRIPT}</script>`;
   if (/<\/head>/i.test(html)) {
     html = html.replace(/<\/head>/i, injection + "</head>");
   } else if (/<body[^>]*>/i.test(html)) {
